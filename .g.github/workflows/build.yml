@@ -1,0 +1,46 @@
+name: Unpack and Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Unpack ZIP
+        run: |
+          unzip -o "VoxelBreak_v7 (1).zip"
+          cp -r VoxelBreak/. .
+          rm -rf VoxelBreak "VoxelBreak_v7 (1).zip"
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Debug APK
+        run: |
+          mkdir -p build/android
+          godot --headless --export-debug "Android" build/android/VoxelBreak.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoxelBreak-APK
+          path: build/android/VoxelBreak.apk
+          
