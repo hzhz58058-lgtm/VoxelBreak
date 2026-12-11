@@ -31,11 +31,24 @@ jobs:
           java-version: 17
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          mkdir -p "$HOME/android-sdk/cmdline-tools"
+          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+          unzip -q cmdline-tools.zip -d "$HOME/android-sdk/cmdline-tools"
+          mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest"
+          rm cmdline-tools.zip
+          yes | "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$HOME/android-sdk" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Debug APK
+        env:
+          ANDROID_HOME: ${{ env.HOME }}/android-sdk
+          ANDROID_SDK_ROOT: ${{ env.HOME }}/android-sdk
         run: |
-          mkdir -p build/android
+          mkdir -p build/android "$HOME/.local/share/godot/export_templates/4.3.0.stable"
+          curl -sSL https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o templates.tpz
+          unzip -q templates.tpz
+          mv templates/* "$HOME/.local/share/godot/export_templates/4.3.0.stable/"
+          rm -rf templates templates.tpz
           godot --headless --export-debug "Android" build/android/VoxelBreak.apk
 
       - name: Upload APK
@@ -43,4 +56,5 @@ jobs:
         with:
           name: VoxelBreak-APK
           path: build/android/VoxelBreak.apk
+          
           
